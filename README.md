@@ -22,8 +22,12 @@ Builds are on the releases page: `pzcleaner-windows-amd64.exe`,
 `pzcleaner-x86_64.AppImage` for Linux (make it executable, then run it) and
 `pzcleaner-macos.zip` (Intel and Apple silicon, unsigned: right-click the
 app and choose Open the first time). `SHA256SUMS.txt` lists each file's
-checksum. Pushing a `v*` tag builds them with GitHub Actions
-(`.github/workflows/release.yml`).
+checksum. Pushing a `v*` tag builds them into a draft release
+(`.github/workflows/release.yml`). To publish it, download the draft's
+`SHA256SUMS.txt`, sign it with the release key (`openssl dgst -sha256 -sign
+release-signing.key -out SHA256SUMS.txt.sig SHA256SUMS.txt`), upload
+`SHA256SUMS.txt.sig` to the draft and publish. The apps refuse to update
+from a release without a valid signature.
 
 ## Run
 
@@ -42,13 +46,14 @@ it with `SDL_RENDER_DRIVER=software`.
 On start, pzcleaner asks GitHub for the latest release. If it is newer, a
 bar offers Update, What's new and Later; nothing is downloaded until Update
 is pressed. Update downloads this platform's file from the release, checks
-it against the release's `SHA256SUMS.txt` and puts it in place of the
-running copy (the AppImage file, the `.exe`, or `pzcleaner.app`), then
-offers to restart. A copy that can't replace itself, for example one in a
-folder it can't write to or a Mac app run straight from Downloads, links to
-the release page instead. Builds without a release version (`dev`, the
-default for local builds) never check. CI stamps the version from the tag
-with `-DPZCLEANER_VERSION`.
+that the release's `SHA256SUMS.txt` is signed by the release key built into
+the app (`SHA256SUMS.txt.sig`), checks the file against it and puts it in
+place of the running copy (the AppImage file, the `.exe`, or
+`pzcleaner.app`), then offers to restart. A copy that can't replace itself,
+for example one in a folder it can't write to or a Mac app run straight from
+Downloads, links to the release page instead. Builds without a release
+version (`dev`, the default for local builds) never check. CI stamps the
+version from the tag with `-DPZCLEANER_VERSION`.
 
 It logs in with the SFTP host, port, user and password from the server
 host's panel; no SSH keys are needed. The first connection to a server shows
