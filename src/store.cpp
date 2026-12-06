@@ -14,6 +14,14 @@ constexpr std::uint32_t kChunk = 32768;
 constexpr std::size_t kInFlight = 64;
 constexpr std::uint32_t kReadFlag = 0x01;
 constexpr std::uint32_t kWriteFlags = 0x02 | 0x08 | 0x10;
+constexpr int kMaxTreeDepth = 64;
+
+bool isSafeEntryName(const std::string& name) {
+    if (name.empty() || name == "." || name == "..") return false;
+    if (name.find('/') != std::string::npos) return false;
+    if (name.find('\\') != std::string::npos) return false;
+    return name.find('\0') == std::string::npos;
+}
 
 [[noreturn]] void throwStatus(const sftp::Reply& reply, const std::string& path) {
     if (reply.type != sftp::kStatus) {
@@ -168,7 +176,7 @@ std::vector<Entry> RemoteStore::readDir(const std::string& dir) {
             std::string name = reader.str();
             std::string longName = reader.str();
             Entry entry = readAttrs(reader, name, longName);
-            if (name != "." && name != "..") {
+            if (isSafeEntryName(name)) {
                 entries.push_back(std::move(entry));
             }
         }
@@ -441,6 +449,9 @@ Tree walk(Store& store, const std::string& root) {
     tree.levels.push_back({root});
     std::mutex mutex;
     for (;;) {
+        if (tree.levels.size() > static_cast<std::size_t>(kMaxTreeDepth)) {
+            throw std::runtime_error(root + ": directory tree too deep");
+        }
         std::vector<std::string> next;
         std::function<void(const std::string&)> list = [&](const std::string& dir) {
             std::vector<Entry> entries = store.readDir(dir);
