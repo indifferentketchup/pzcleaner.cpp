@@ -69,7 +69,7 @@ jobs:
           path: pzcleaner-windows-amd64.exe
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
