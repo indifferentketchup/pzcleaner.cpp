@@ -145,7 +145,7 @@ void checkHostKey(LIBSSH2_SESSION* session, const std::string& host, int port, c
     std::string fingerprint = "SHA256:" + base64Encode(std::string_view(hash, 32), false);
     LIBSSH2_KNOWNHOSTS* hosts = libssh2_knownhost_init(session);
     libssh2_knownhost_readfile(hosts, knownHosts.c_str(), LIBSSH2_KNOWNHOST_FILE_OPENSSH);
-    int mask = LIBSSH2_KNOWNHOST_TYPE_PLAIN | LIBSSH2_KNOWNHOST_KEYENC_RAW | info.knownHostBit;
+    int mask = LIBSSH2_KNOWNHOST_TYPE_PLAIN | LIBSSH2_KNOWNHOST_KEYENC_RAW;
     libssh2_knownhost* match = nullptr;
     int check = libssh2_knownhost_checkp(hosts, host.c_str(), port, key, keyLength, mask, &match);
     if (check == LIBSSH2_KNOWNHOST_CHECK_MISMATCH) {
@@ -160,7 +160,7 @@ void checkHostKey(LIBSSH2_SESSION* session, const std::string& host, int port, c
             return;
         }
         std::string name = port == 22 ? host : "[" + host + "]:" + std::to_string(port);
-        libssh2_knownhost_addc(hosts, name.c_str(), nullptr, key, keyLength, nullptr, 0, mask, nullptr);
+        libssh2_knownhost_addc(hosts, name.c_str(), nullptr, key, keyLength, nullptr, 0, mask | info.knownHostBit, nullptr);
         std::error_code ignored;
         std::filesystem::create_directories(std::filesystem::path(knownHosts).parent_path(), ignored);
         if (libssh2_knownhost_writefile(hosts, knownHosts.c_str(), LIBSSH2_KNOWNHOST_FILE_OPENSSH) != 0) {

@@ -360,6 +360,9 @@ std::vector<Entry> LocalStore::readDir(const std::string& dir) {
     std::vector<Entry> entries;
     for (const auto& item : it) {
         std::error_code ignored;
+        if (item.is_symlink(ignored)) {
+            continue;
+        }
         entries.push_back({utf8(item.path().filename()), item.is_directory(ignored), 0});
     }
     return entries;
@@ -388,6 +391,10 @@ std::string LocalStore::readFile(const std::string& path) {
 }
 
 void LocalStore::writeFile(const std::string& path, const std::string& data) {
+    std::error_code error;
+    if (fs::is_symlink(localPath(path), error)) {
+        throw FsError(path + ": is a link, not a file", false);
+    }
     std::ofstream out(localPath(path), std::ios::binary | std::ios::trunc);
     out.write(data.data(), static_cast<std::streamsize>(data.size()));
     if (!out) {
